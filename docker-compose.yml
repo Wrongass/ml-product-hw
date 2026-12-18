@@ -86,6 +86,43 @@ services:
       timeout: 5s
       retries: 30
 
+  triton:
+    image: nvcr.io/nvidia/tritonserver:26.09-py3
+    profiles: ["serving"]
+    command: ["tritonserver", "--model-repository=/models"]
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+      - "8002:8002"
+    volumes:
+      - ./model_repository:/models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v2/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: .
+    profiles: ["serving"]
+    depends_on:
+      triton:
+        condition: service_healthy
+    command: ["uvicorn", "ml_product_hw.serving.app:app", "--host", "0.0.0.0", "--port", "8081"]
+    ports:
+      - "8081:8081"
+    environment:
+      TRITON_URL: triton:8000
+      MODEL_NAME: cifar_cnn
+      STATS_PATH: /app/serving_data/stats.json
+    volumes:
+      - ./serving_data:/app/serving_data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   rustfs_data:
   postgres_data:
