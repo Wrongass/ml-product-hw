@@ -10,27 +10,18 @@ import tritonclient.http.aio as triton
 from fastapi import FastAPI, HTTPException, UploadFile
 from PIL import Image
 
-CLASSES = [
-    "airplane",
-    "automobile",
-    "bird",
-    "cat",
-    "deer",
-    "dog",
-    "frog",
-    "horse",
-    "ship",
-    "truck",
-]
-
 TRITON_URL = os.environ.get("TRITON_URL", "localhost:8000")
 MODEL_NAME = os.environ.get("MODEL_NAME", "cifar_cnn")
 STATS_PATH = os.environ.get("STATS_PATH", "serving_data/stats.json")
+CLASSES_PATH = os.environ.get("CLASSES_PATH", "serving_data/classes.json")
 
 with open(STATS_PATH) as f:
     stats = json.load(f)
 MEAN = np.array(stats["mean"], dtype=np.float32)
 STD = np.array(stats["std"], dtype=np.float32)
+
+with open(CLASSES_PATH) as f:
+    CLASSES = json.load(f)
 
 
 @asynccontextmanager
@@ -84,6 +75,7 @@ async def predict(file: UploadFile) -> dict[str, Any]:
         "class_id": class_id,
         "class_name": CLASSES[class_id],
         "probabilities": [float(p) for p in probs],
+        "classes": CLASSES,
         "model_name": MODEL_NAME,
         "model_version": result.get_response()["model_version"],
     }
