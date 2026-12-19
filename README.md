@@ -168,14 +168,14 @@ make experiments CONFIG=configs/grid.yaml   # сетка, каждый запу�
 
 ```bash
 make s3-up        # или make infra-up, нужен S3 с моделью и данными
-make export       # скачать модель и stats.json, экспорт в ONNX, собрать model_repository/
+make export       # скачать модель, stats.json и классы, экспорт в ONNX, собрать model_repository/
 make serve-up     # поднять Triton (порты 8000, 8001, 8002) и обертку (порт 8081)
 make verify       # проверить метрики через обертку
 make load-test    # нагрузочный тест
 make serve-down   # остановить все
 ```
 
-`make export` нужно запускать до `make serve-up`: Triton читает `model_repository/` при старте. `model_repository/` и `serving_data/` (там лежит `stats.json` для обертки) создаются скриптом и в git не попадают. `config.pbtxt` хранится в `configs/triton/`.
+`make export` нужно запускать до `make serve-up`: Triton читает `model_repository/` при старте. `model_repository/` и `serving_data/` (там лежат `stats.json` для обертки и `classes.json` со списком классов) создаются скриптом и в git не попадают. `config.pbtxt` хранится в `configs/triton/`.
 
 Пример запроса:
 
@@ -184,7 +184,7 @@ curl -F file=@data/train/processed/cifar10/v1/images/test_00000.png http://local
 ```
 
 ```json
-{"class_id": 5, "class_name": "dog", "probabilities": [0.0007, 0.0015, ...], "model_name": "cifar_cnn", "model_version": "1"}
+{"class_id": 5, "class_name": "dog", "probabilities": [0.0007, 0.0015, ...], "classes": ["airplane", "automobile", ...], "model_name": "cifar_cnn", "model_version": "1"}
 ```
 
 `GET /health` отвечает 200, если Triton и модель готовы, и 503, если нет. Если отправить не картинку или пустой файл, обертка отвечает 400.
@@ -204,3 +204,40 @@ curl -F file=@data/train/processed/cifar10/v1/images/test_00000.png http://local
 ### Нагрузочный тест
 
 Результаты, условия замера и выводы в [reports/load_test.md](reports/load_test.md). Сырые замеры в `reports/load_test_raw.csv`.
+
+## Демо
+
+Веб-интерфейс на Gradio, который ходит в обертку из раздела Serving.
+
+```bash
+make s3-up      # или make infra-up, нужен S3 с моделью и данными
+make export     # скачать модель, stats.json и классы, собрать model_repository/
+make demo-up    # поднять Triton, обертку и фронтенд
+make demo-down  # остановить все
+```
+
+Интерфейс открывается на http://localhost:7860.
+
+Если `make export` запускался до появления демо, его нужно запустить еще раз: без `serving_data/classes.json` обертка и фронтенд не стартуют.
+
+Адрес обертки задается переменной `API_URL` (в compose это `http://api:8081`).
+
+![Загруженная картинка и топ-5 классов](reports/screenshots/upload.png)
+
+Пример ship:
+
+![Пример ship](reports/screenshots/example1.png)
+
+Пример horse:
+
+![Пример horse](reports/screenshots/example2.png)
+
+Картинка не из CIFAR:
+
+![Картинка не из CIFAR](reports/screenshots/not_cifar.png)
+
+На фото портрет человека на сером фоне, модель ответила dog с 93% (дальше bird 5% и cat 1%). Модель знает только 10 классов CIFAR-10 и любую картинку относит к одному из них, класса "человек" там нет. К тому же картинка сжимается до 32x32 и мелкие детали пропадают, это видно на уменьшенной копии в интерфейсе.
+
+Обертка остановлена:
+
+![Сообщение об ошибке](reports/screenshots/error.png)
