@@ -4,7 +4,7 @@ VERSION ?= v1
 IMAGE = ml-product-hw-train
 GIT_COMMIT = $(shell git rev-parse HEAD)
 
-.PHONY: setup check env s3-up s3-down ingest data infra-up infra-down train experiments export serve-up serve-down verify load-test
+.PHONY: setup check env s3-up s3-down ingest data infra-up infra-down train experiments export serve-up serve-down verify load-test demo-up demo-down
 
 setup: env
 	uv sync
@@ -64,6 +64,12 @@ serve-up: env
 
 serve-down:
 	docker compose --profile serving down
+
+demo-up: env
+	docker compose --profile serving --profile demo up -d --build --wait frontend
+
+demo-down:
+	docker compose --profile serving --profile demo down
 
 verify: env
 	uv run python -m ml_product_hw.serving.verify
