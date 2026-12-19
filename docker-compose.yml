@@ -134,13 +134,13 @@ services:
     ports:
       - "7860:7860"
     environment:
-      API_URL: http://localhost:8081
+      API_URL: http://api:8081
       GRADIO_SERVER_NAME: 0.0.0.0
       CLASSES_PATH: /app/serving_data/classes.json
     volumes:
       - ./serving_data:/app/serving_data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:7860"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7860')"]
       interval: 5s
       timeout: 3s
       retries: 20
