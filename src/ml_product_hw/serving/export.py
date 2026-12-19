@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import shutil
 import tempfile
@@ -31,6 +32,16 @@ def main() -> None:
     stats_path = os.path.join(STATS_DIR, "stats.json")
     client.download_file(bucket, cfg.data_s3_path + "/stats.json", stats_path)
     print(f"downloaded stats.json to {stats_path}")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        test_path = os.path.join(tmp_dir, "test.json")
+        client.download_file(bucket, cfg.data_s3_path + "/annotations/test.json", test_path)
+        with open(test_path) as f:
+            classes = json.load(f)["classes"]
+    classes_path = os.path.join(STATS_DIR, "classes.json")
+    with open(classes_path, "w") as f:
+        json.dump(classes, f)
+    print(f"saved classes to {classes_path}")
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         for name in ["model.pt", "config.yaml"]:
